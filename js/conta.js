@@ -996,6 +996,15 @@
   panel.addEventListener("mouseleave", () => {
     if (!isMobile()) scheduleClose();
   });
+  /* Se o menu abrir sem o mouse em cima (ex.: voltando do modal), fecha quando o mouse sair */
+  document.addEventListener("mousemove", (ev) => {
+    if (!state.menuOpen || isMobile() || !HOVER_QUERY.matches) return;
+    if (menu.contains(ev.target) || btn.contains(ev.target)) {
+      cancelClose();
+      return;
+    }
+    scheduleClose();
+  });
 
   cmX.addEventListener("click", closeMenu);
   backdrop.addEventListener("click", closeMenu);
@@ -1051,6 +1060,60 @@
   document.addEventListener("pointercancel", () => {
     edgeDrag = null;
   });
+  /* Toque (Android/iOS): usa touch events e bloqueia o scroll para o gesto não ser cancelado */
+  let edgeTouch = null;
+  document.addEventListener(
+    "touchstart",
+    (ev) => {
+      if (!state.user || !isMobile() || state.menuOpen) return;
+      if (ev.touches.length !== 1) return;
+      const t = ev.touches[0];
+      if (t.clientX >= window.innerWidth - 28) {
+        edgeTouch = { id: t.identifier, x: t.clientX, y: t.clientY };
+      }
+    },
+    { passive: true }
+  );
+  document.addEventListener(
+    "touchmove",
+    (ev) => {
+      if (!edgeTouch) return;
+      let t = null;
+      for (let i = 0; i < ev.touches.length; i++) {
+        if (ev.touches[i].identifier === edgeTouch.id) t = ev.touches[i];
+      }
+      if (!t) return;
+      const dx = t.clientX - edgeTouch.x;
+      const dy = t.clientY - edgeTouch.y;
+      const ady = Math.abs(dy);
+      if (dy > 14 && ady > Math.abs(dx)) {
+        edgeTouch = null;
+        return;
+      }
+      if (ev.cancelable) ev.preventDefault();
+      if (dx < -45 && ady < 90) {
+        edgeTouch = null;
+        openMenu();
+      } else if (dx > 24 || ady > 130) {
+        edgeTouch = null;
+      }
+    },
+    { passive: false }
+  );
+  document.addEventListener(
+    "touchend",
+    () => {
+      edgeTouch = null;
+    },
+    { passive: true }
+  );
+  document.addEventListener(
+    "touchcancel",
+    () => {
+      edgeTouch = null;
+    },
+    { passive: true }
+  );
 
   /* Celular: arrastar a gaveta para a direita fecha */
   let panelDrag = null;
@@ -1074,6 +1137,57 @@
   panel.addEventListener("pointercancel", () => {
     panelDrag = null;
   });
+  /* Toque: arrastar a gaveta para a direita fecha */
+  let panelTouch = null;
+  panel.addEventListener(
+    "touchstart",
+    (ev) => {
+      if (!isMobile() || !state.menuOpen || ev.touches.length !== 1) return;
+      const target = ev.target;
+      if (target && target.closest && target.closest("button, a, input, textarea, select, .cm-list")) return;
+      const t = ev.touches[0];
+      panelTouch = { id: t.identifier, x: t.clientX, y: t.clientY };
+    },
+    { passive: true }
+  );
+  panel.addEventListener(
+    "touchmove",
+    (ev) => {
+      if (!panelTouch) return;
+      let t = null;
+      for (let i = 0; i < ev.touches.length; i++) {
+        if (ev.touches[i].identifier === panelTouch.id) t = ev.touches[i];
+      }
+      if (!t) return;
+      const dx = t.clientX - panelTouch.x;
+      const dy = t.clientY - panelTouch.y;
+      const ady = Math.abs(dy);
+      if (dx < -14 && ady > 14) {
+        panelTouch = null;
+        return;
+      }
+      if (ev.cancelable && Math.abs(dx) > 6) ev.preventDefault();
+      if (dx > 60 && ady < 90) {
+        panelTouch = null;
+        closeMenu();
+      }
+    },
+    { passive: false }
+  );
+  panel.addEventListener(
+    "touchend",
+    () => {
+      panelTouch = null;
+    },
+    { passive: true }
+  );
+  panel.addEventListener(
+    "touchcancel",
+    () => {
+      panelTouch = null;
+    },
+    { passive: true }
+  );
 
   if (closeBtn) closeBtn.addEventListener("click", closeModal);
   modal.addEventListener("click", (ev) => {
