@@ -9,9 +9,9 @@
 
   const label = btn.querySelector(".login-label");
   const offline = location.protocol === "file:";
-  // No GitHub Pages a API fica no servidor do jogo (túnel público).
+  // No GitHub Pages a API fica no servidor do jogo (túnel público ngrok com endereço fixo).
   const API_BASE = location.hostname.endsWith("github.io")
-    ? "https://eb4b279899b22d.app.lhr.life"
+    ? "https://arena-deputy-portside.ngrok-free.dev"
     : "";
 
   const MOBILE_QUERY = window.matchMedia("(max-width: 759px), (hover: none) and (pointer: coarse)");
@@ -82,6 +82,8 @@
 
   async function api(path, options) {
     const opts = Object.assign({ credentials: API_BASE ? "include" : "same-origin", headers: {} }, options || {});
+    // O endereço grátis do ngrok mostra uma página de aviso para navegadores; este cabeçalho pula o aviso nas chamadas da API.
+    if (API_BASE) opts.headers["ngrok-skip-browser-warning"] = "1";
     if (opts.body && typeof opts.body !== "string") {
       opts.headers["Content-Type"] = "application/json";
       opts.body = JSON.stringify(opts.body);
