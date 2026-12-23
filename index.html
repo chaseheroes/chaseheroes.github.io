@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chase Heroes</title>
+  <meta name="description" content="Chase Heroes — servidor privado. Entre no Discord e jogue com a gente." />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/personagens.css" />
+  <link rel="stylesheet" href="css/conta.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#inicio" aria-label="Chase Heroes — início">
+      <img src="assets/logo.png" alt="" width="320" height="178" />
+    </a>
+    <nav class="docknav" id="docknav" aria-label="Seções do site">
+      <a href="#inicio">Início</a>
+      <a href="#personagens">Personagens</a>
+      <a href="#missoes">Missões</a>
+      <a href="#jogue">Jogue</a>
+      <a href="#redes">Redes</a>
+    </nav>
+    <!-- Login: entra com o Discord e abre o painel da conta -->
+    <button class="login-btn" id="loginBtn" type="button" aria-label="Entrar">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.4 0-8 2.4-8 5.4V21h16v-1.6c0-3-3.6-5.4-8-5.4Z"/></svg>
+      <span class="login-label">Entrar</span>
+    </button>
+  </header>
+
+  <main>
+    <!-- INÍCIO: uma tela inteira — feed de notícias / eventos -->
+    <section id="inicio" class="screen screen-inicio">
+      <div class="container">
+        <div class="section-head feed-head">
+          <span class="overline">Início</span>
+          <h2>Notícias &amp; Eventos</h2>
+          <p class="section-text">Acompanhe as novidades e os eventos do Chase Heroes.</p>
+        </div>
+
+        <div class="feed" aria-label="Feed de notícias e eventos">
+          <article class="news-card">
+            <div class="news-media"><span class="news-tag">Evento</span></div>
+            <div class="news-body">
+              <p class="news-date">Em breve</p>
+              <h3>Evento de boas-vindas</h3>
+              <p>Entre no servidor, crie seu personagem e participe do evento de abertura.</p>
+            </div>
+          </article>
+          <article class="news-card">
+            <div class="news-media"><span class="news-tag">Notícia</span></div>
+            <div class="news-body">
+              <p class="news-date">Em breve</p>
+              <h3>Servidor em preparação</h3>
+              <p>Estamos ajustando o servidor para receber os primeiros heróis.</p>
+            </div>
+          </article>
+          <article class="news-card">
+            <div class="news-media"><span class="news-tag">Atualização</span></div>
+            <div class="news-body">
+              <p class="news-date">Em breve</p>
+              <h3>Novidades da temporada</h3>
+              <p>Novos personagens, missões e recompensas chegam na próxima atualização.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- PERSONAGENS: uma tela inteira -->
+    <section id="personagens" class="screen screen-personagens">
+      <div class="container">
+        <div class="section-head">
+          <span class="overline">Elenco</span>
+          <h2>Personagens</h2>
+          <p class="section-text">Passe o mouse ou toque em um personagem para ver a arte e as informações.</p>
+        </div>
+
+        <div class="chars-app" id="chars" data-state="empty">
+          <div class="stage" id="stage">
+            <!-- arte (esquerda) -->
+            <section class="art-panel" aria-label="Arte do personagem">
+              <div class="art-frame" id="artFrame">
+                <img class="art-img" id="artA" alt="" width="864" height="1152" decoding="async" />
+                <img class="art-img" id="artB" alt="" width="864" height="1152" decoding="async" />
+                <div class="art-shade" aria-hidden="true"></div>
+                <div class="art-scan" aria-hidden="true"></div>
+                <span class="art-corner tl" aria-hidden="true"></span>
+                <span class="art-corner tr" aria-hidden="true"></span>
+                <span class="art-corner bl" aria-hidden="true"></span>
+                <span class="art-corner br" aria-hidden="true"></span>
+                <div class="art-sys" id="artSys" aria-hidden="true">MP</div>
+                <div class="art-empty" id="artEmpty">
+                  <div class="art-empty-icon"><span>?</span></div>
+                  <p id="artEmptyMsg">Passe o mouse sobre um ícone<br />ou toque em um personagem</p>
+                </div>
+              </div>
+            </section>
+
+            <!-- informações (direita) -->
+            <section class="info-panel" aria-label="Informações do personagem">
+              <span class="info-ghost" id="infoGhost" aria-hidden="true">?</span>
+              <p class="info-overline"><span class="bar" aria-hidden="true"></span><span id="infoPos">Aguardando seleção</span></p>
+              <h3 class="info-name" id="infoName">Escolha um personagem</h3>
+              <div class="info-rule" aria-hidden="true"><span class="diamond"></span></div>
+              <dl class="info-rows">
+                <div class="info-row">
+                  <dt>Classe</dt>
+                  <dd id="infoClasse"><span id="infoClasseTxt">—</span></dd>
+                </div>
+                <div class="info-row">
+                  <dt>Sistema</dt>
+                  <dd class="sys-meter" id="infoSys" role="img" aria-label="Sistema: nenhum">
+                    <span class="chip" data-sys="MP">MP</span>
+                    <span class="chip" data-sys="AP">AP</span>
+                    <span class="chip" data-sys="AMP">AMP</span>
+                  </dd>
+                </div>
+              </dl>
+              <p class="info-tip" id="infoTip">Passe o mouse sobre um ícone da lista para ver a arte à esquerda e as informações aqui.</p>
+              <p class="sr-only" id="live" aria-live="polite"></p>
+            </section>
+          </div>
+
+          <!-- lista de personagens -->
+          <section class="rail-panel" aria-label="Lista de personagens">
+            <div class="rail-head">
+              <h3 id="railTitle">Lista de personagens</h3>
+              <p class="rail-hint" id="railHint">Passe o mouse sobre um ícone</p>
+            </div>
+            <div class="rail" id="rail" role="group" aria-labelledby="railTitle"></div>
+          </section>
+
+          <div class="chars-foot">
+            <span>Chase Heroes · Arquivo de personagens</span>
+            <span id="footHint">Passe o mouse, toque ou use as setas do teclado</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MISSÕES: tela progressiva — rolar revela as missões -->
+    <section id="missoes" class="missoes" aria-labelledby="missoesTitulo">
+      <div class="missoes-sticky">
+        <div class="container missoes-inner">
+          <div class="section-head missoes-head">
+            <span class="overline">Missões</span>
+            <h2 id="missoesTitulo">Missões</h2>
+            <p class="section-text">Role para baixo para revelar as missões.</p>
+          </div>
+
+          <div class="missoes-progress" aria-hidden="true"><span id="missoesBar"></span></div>
+
+          <ol class="missoes-list" id="missoesList">
+            <li class="missao is-on is-current">
+              <span class="missao-num" aria-hidden="true">01</span>
+              <div class="missao-body">
+                <h3>Primeiros Passos</h3>
+                <p>Conclua o tutorial e conheça a Vila dos Heróis.</p>
+              </div>
+              <span class="missao-tag">História</span>
+            </li>
+            <li class="missao">
+              <span class="missao-num" aria-hidden="true">02</span>
+              <div class="missao-body">
+                <h3>Herói da Vila</h3>
+                <p>Derrote os monstros que cercam a vila.</p>
+              </div>
+              <span class="missao-tag">História</span>
+            </li>
+            <li class="missao">
+              <span class="missao-num" aria-hidden="true">03</span>
+              <div class="missao-body">
+                <h3>Treino Diário</h3>
+                <p>Faça o treino diário para ganhar recompensas.</p>
+              </div>
+              <span class="missao-tag">Diária</span>
+            </li>
+            <li class="missao">
+              <span class="missao-num" aria-hidden="true">04</span>
+              <div class="missao-body">
+                <h3>Caçada em Grupo</h3>
+                <p>Junte seu time e enfrente um chefe.</p>
+              </div>
+              <span class="missao-tag">Grupo</span>
+            </li>
+            <li class="missao">
+              <span class="missao-num" aria-hidden="true">05</span>
+              <div class="missao-body">
+                <h3>Evento da Semana</h3>
+                <p>Participe do evento e colete os prêmios.</p>
+              </div>
+              <span class="missao-tag">Evento</span>
+            </li>
+            <li class="missao">
+              <span class="missao-num" aria-hidden="true">06</span>
+              <div class="missao-body">
+                <h3>Desafio Final</h3>
+                <p>Enfrente o chefe final do capítulo.</p>
+              </div>
+              <span class="missao-tag">Desafio</span>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- JOGUE: meia tela de cima — downloads por plataforma -->
+    <section id="jogue" class="screen-half jogue">
+      <div class="container">
+        <div class="section-head">
+          <span class="overline">Jogue</span>
+          <h2>Baixe e jogue</h2>
+          <p class="section-text">Escolha sua plataforma e baixe o Chase Heroes.</p>
+        </div>
+
+        <div class="platforms">
+          <!-- Coloque o link de download em href -->
+          <a class="platform" href="#" aria-label="Baixar para Windows">
+            <span class="platform-badge" aria-hidden="true">WIN</span>
+            <span class="platform-info">
+              <strong>Windows</strong>
+              <small>PC · Download direto</small>
+            </span>
+            <span class="platform-go" aria-hidden="true">Baixar</span>
+          </a>
+          <a class="platform" href="#" aria-label="Baixar para Android">
+            <span class="platform-badge" aria-hidden="true">APK</span>
+            <span class="platform-info">
+              <strong>Android</strong>
+              <small>Celular · Download direto</small>
+            </span>
+            <span class="platform-go" aria-hidden="true">Baixar</span>
+          </a>
+          <a class="platform" href="#" aria-label="Baixar para iOS">
+            <span class="platform-badge" aria-hidden="true">iOS</span>
+            <span class="platform-info">
+              <strong>iOS</strong>
+              <small>iPhone e iPad</small>
+            </span>
+            <span class="platform-go" aria-hidden="true">Baixar</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- REDES: meia tela de baixo — redes sociais -->
+    <section id="redes" class="screen-half redes">
+      <div class="container">
+        <div class="section-head">
+          <span class="overline">Redes</span>
+          <h2>Nossas redes</h2>
+          <p class="section-text">Siga o Chase Heroes e fique por dentro de tudo.</p>
+        </div>
+
+        <div class="socials">
+          <!-- Coloque o link de cada rede em href -->
+          <a class="social social-discord" href="https://discord.gg/yXUvceKRPN" target="_blank" rel="noopener">
+            <span class="social-badge" aria-hidden="true">DC</span>
+            <span class="social-info">
+              <strong>Discord</strong>
+              <small>Entre na comunidade</small>
+            </span>
+          </a>
+          <a class="social social-youtube" href="#">
+            <span class="social-badge" aria-hidden="true">YT</span>
+            <span class="social-info">
+              <strong>YouTube</strong>
+              <small>Vídeos e trailers</small>
+            </span>
+          </a>
+          <a class="social social-instagram" href="#">
+            <span class="social-badge" aria-hidden="true">IG</span>
+            <span class="social-info">
+              <strong>Instagram</strong>
+              <small>Novidades e eventos</small>
+            </span>
+          </a>
+          <a class="social social-tiktok" href="#">
+            <span class="social-badge" aria-hidden="true">TT</span>
+            <span class="social-info">
+              <strong>TikTok</strong>
+              <small>Cortes e clipes</small>
+            </span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>© <span id="ano"></span> Chase Heroes. Todos os direitos reservados.</p>
+    </div>
+  </footer>
+
+  <div class="conta-modal" id="contaModal" hidden>
+    <div class="conta-backdrop" data-conta-close></div>
+    <section class="conta-panel" role="dialog" aria-modal="true" aria-labelledby="contaTitle">
+      <header class="conta-head">
+        <h2 id="contaTitle">Minha conta</h2>
+        <button class="conta-x" id="contaClose" type="button" aria-label="Fechar">×</button>
+      </header>
+      <div class="conta-body" id="contaBody"></div>
+    </section>
+  </div>
+
+  <script src="js/personagens.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/conta.js"></script>
+</body>
+</html>

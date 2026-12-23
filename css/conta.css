@@ -1,0 +1,571 @@
+/* =========================================================
+   Painel da conta (login com Discord + recarga de CASH)
+   ========================================================= */
+body.conta-open {
+  overflow: hidden;
+}
+
+.login-btn.is-on {
+  padding-left: 0.7rem;
+}
+
+.login-btn.is-on::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #46d67a;
+  box-shadow: 0 0 0 2px var(--navy);
+}
+
+.conta-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.conta-modal[hidden] {
+  display: none;
+}
+
+.conta-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 26, 52, 0.62);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+
+.conta-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(580px, 100%);
+  max-height: min(86vh, 820px);
+  overflow: hidden;
+  border-radius: 10px;
+  background: #f6fbff;
+  color: var(--ink);
+  box-shadow: 0 24px 60px -18px rgba(8, 28, 60, 0.75);
+  border: 1px solid rgba(28, 44, 83, 0.18);
+}
+
+.conta-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0.9rem 1.1rem;
+  background: linear-gradient(135deg, #1c2c53, #2f7fd6);
+  color: #fff;
+}
+
+.conta-head h2 {
+  font-family: var(--serif);
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.conta-x {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.conta-x:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.conta-body {
+  padding: 1rem 1.1rem 1.2rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* perfil */
+.perfil {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+
+.perfil-avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  background: var(--sky);
+  object-fit: cover;
+}
+
+.perfil-info {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.perfil-name {
+  font-weight: 800;
+  font-size: 0.98rem;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.perfil-tag {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.perfil-badge {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: #fde8e6;
+  color: #a83226;
+}
+
+.perfil-badge.is-ok {
+  background: #e1f6e8;
+  color: #1d7a40;
+}
+
+/* seções */
+.conta-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.conta-h3 {
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--navy);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.conta-h3::after {
+  content: "";
+  flex: 1 1 auto;
+  height: 1px;
+  background: var(--line);
+}
+
+.conta-hint {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+.conta-msg {
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  background: #e8f3ff;
+  border: 1px solid rgba(47, 127, 214, 0.3);
+  color: var(--navy);
+}
+
+.conta-msg.is-error {
+  background: #fdecea;
+  border-color: rgba(196, 58, 44, 0.35);
+  color: #8d281d;
+}
+
+.conta-msg.is-ok {
+  background: #e3f7e9;
+  border-color: rgba(29, 122, 64, 0.32);
+  color: #176335;
+}
+
+/* botões */
+.conta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--primary);
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+  cursor: pointer;
+  text-align: center;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.conta-btn:hover {
+  background: var(--primary-dark);
+}
+
+.conta-btn.ghost {
+  background: #fff;
+  color: var(--navy);
+  border-color: rgba(28, 44, 83, 0.28);
+}
+
+.conta-btn.ghost:hover {
+  background: #eaf4ff;
+}
+
+.conta-btn.danger {
+  background: #fff;
+  color: #a83226;
+  border-color: rgba(168, 50, 38, 0.35);
+}
+
+.conta-btn.danger:hover {
+  background: #fdecea;
+}
+
+.conta-btn[disabled] {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+/* contas */
+.acc {
+  padding: 11px 12px;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.acc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.acc-login {
+  font-weight: 800;
+  font-size: 0.95rem;
+  word-break: break-all;
+}
+
+.acc-online {
+  flex: 0 0 auto;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: #e9eef5;
+  color: var(--ink-soft);
+}
+
+.acc-online.is-on {
+  background: #e1f6e8;
+  color: #1d7a40;
+}
+
+.acc-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.acc-stat {
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #eef6ff;
+  border: 1px solid rgba(47, 127, 214, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.acc-stat span {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.acc-stat strong {
+  font-size: 0.92rem;
+  color: var(--navy);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.acc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.acc-actions .conta-btn {
+  flex: 1 1 140px;
+}
+
+/* formulários */
+.conta-form {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 11px 12px;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px dashed rgba(28, 44, 83, 0.25);
+}
+
+.conta-row {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.conta-row > * {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.conta-input {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid rgba(28, 44, 83, 0.28);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.88rem;
+  line-height: 1.2;
+}
+
+.conta-input:focus {
+  outline: 2px solid rgba(47, 127, 214, 0.45);
+  outline-offset: 1px;
+  border-color: var(--primary);
+}
+
+.conta-input.is-invalid {
+  border-color: #c43a2c;
+  box-shadow: 0 0 0 2px rgba(196, 58, 44, 0.16);
+}
+
+/* pacotes */
+.pkg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 7px;
+}
+
+.pkg {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 9px 8px;
+  border: 1px solid rgba(28, 44, 83, 0.22);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--navy);
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.1s ease;
+}
+
+.pkg:hover {
+  border-color: var(--primary);
+  background: #eaf4ff;
+}
+
+.pkg:active {
+  transform: translateY(1px);
+}
+
+.pkg strong {
+  font-size: 0.95rem;
+}
+
+.pkg span {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.pkg.is-promo {
+  border-color: rgba(214, 154, 20, 0.65);
+  background: #fff8e3;
+}
+
+.pkg.is-promo span {
+  color: #8a6100;
+}
+
+/* PIX */
+.pix-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+
+.pix-qr {
+  width: min(210px, 70vw);
+  height: auto;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.pix-code {
+  width: 100%;
+  min-height: 76px;
+  padding: 8px;
+  border: 1px solid rgba(28, 44, 83, 0.25);
+  border-radius: 6px;
+  background: #f4f9ff;
+  color: var(--ink);
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  resize: vertical;
+  word-break: break-all;
+}
+
+.pix-meta {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.pix-meta strong {
+  color: var(--navy);
+}
+
+/* histórico */
+.hist {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hist-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: #fff;
+  border: 1px solid var(--line);
+  font-size: 0.8rem;
+}
+
+.hist-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.hist-code {
+  font-weight: 800;
+  color: var(--navy);
+  font-size: 0.8rem;
+}
+
+.hist-meta {
+  color: var(--ink-soft);
+  font-size: 0.74rem;
+}
+
+.hist-status {
+  flex: 0 0 auto;
+  text-align: right;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+  max-width: 46%;
+}
+
+.hist-status.is-ok {
+  color: #1d7a40;
+}
+
+.hist-status.is-pending {
+  color: #8a6100;
+}
+
+.hist-status.is-bad {
+  color: #a83226;
+}
+
+.conta-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.conta-foot .conta-btn {
+  flex: 1 1 140px;
+}
+
+@media (max-width: 759px) {
+  .conta-modal {
+    padding: 8px;
+    align-items: flex-end;
+  }
+
+  .conta-panel {
+    max-height: 92vh;
+    width: 100%;
+  }
+
+  .conta-body {
+    padding: 0.85rem 0.85rem 1.1rem;
+  }
+
+  .acc-stat strong {
+    font-size: 0.84rem;
+  }
+}
