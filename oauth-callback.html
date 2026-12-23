@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chase Heroes — Entrando</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0e0f16; color: #f2f4ff;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    body { display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; }
+    .box { text-align: center; max-width: 420px; }
+    .box h1 { font-size: 22px; margin: 0 0 12px; letter-spacing: 0.04em; }
+    .box p { margin: 0; font-size: 16px; color: #c8cde6; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <main class="box">
+    <h1>Chase Heroes</h1>
+    <p id="msg">Entrando com o Discord...</p>
+  </main>
+  <script>
+  (() => {
+    "use strict";
+    const API_BASE = "https://arena-deputy-portside.ngrok-free.dev";
+    const TOKEN_KEY = "ch_session";
+    const msg = document.getElementById("msg");
+    const params = new URLSearchParams(location.search);
+    const code = params.get("code") || "";
+    const state = params.get("state") || "";
+    const error = params.get("error") || "";
+    let done = false;
+
+    function fail(text) {
+      if (done) return;
+      done = true;
+      msg.textContent = text;
+      setTimeout(() => { location.replace("./?conta=erro"); }, 1800);
+    }
+
+    if (error || !code || !state) {
+      fail("Não foi possível entrar com o Discord.");
+      return;
+    }
+
+    fetch(API_BASE + "/auth/discord/exchange", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "ngrok-skip-browser-warning": "1",
+      },
+      body: JSON.stringify({ code, state }),
+    })
+      .then((resp) => resp.json().then((data) => ({ ok: resp.ok, data })).catch(() => ({ ok: false, data: null })))
+      .then(({ ok, data }) => {
+        if (!ok || !data || !data.token) {
+          fail((data && data.error) || "Não foi possível entrar com o Discord.");
+          return;
+        }
+        try {
+          localStorage.setItem(TOKEN_KEY, data.token);
+        } catch (err) {
+          fail("Não foi possível salvar seu login neste navegador.");
+          return;
+        }
+        done = true;
+        location.replace("./?conta=1");
+      })
+      .catch(() => fail("Não foi possível falar com o servidor do jogo."));
+  })();
+  </script>
+</body>
+</html>

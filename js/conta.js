@@ -18,6 +18,24 @@
   const HOVER_QUERY = window.matchMedia("(hover: hover) and (pointer: fine)");
   const isMobile = () => MOBILE_QUERY.matches;
   const SELECTED_KEY = "ch_selected_account";
+  const TOKEN_KEY = "ch_session";
+
+  function getToken() {
+    if (!API_BASE) return "";
+    try {
+      return localStorage.getItem(TOKEN_KEY) || "";
+    } catch (err) {
+      return "";
+    }
+  }
+
+  function clearToken() {
+    try {
+      localStorage.removeItem(TOKEN_KEY);
+    } catch (err) {
+      /* ignora */
+    }
+  }
 
   const STATUS = {
     pending: "Aguardando pagamento",
@@ -84,6 +102,8 @@
     const opts = Object.assign({ credentials: API_BASE ? "include" : "same-origin", headers: {} }, options || {});
     // O endereço grátis do ngrok mostra uma página de aviso para navegadores; este cabeçalho pula o aviso nas chamadas da API.
     if (API_BASE) opts.headers["ngrok-skip-browser-warning"] = "1";
+    const token = getToken();
+    if (token) opts.headers["Authorization"] = "Bearer " + token;
     if (opts.body && typeof opts.body !== "string") {
       opts.headers["Content-Type"] = "application/json";
       opts.body = JSON.stringify(opts.body);
@@ -96,6 +116,7 @@
       e.data = {};
       throw e;
     }
+    if (resp.status === 401 && token) clearToken();
     let data = null;
     try {
       data = await resp.json();
@@ -116,6 +137,25 @@
     b.type = "button";
     b.addEventListener("click", onClick);
     return b;
+  }
+
+  // Pede ao servidor o endereço de login do Discord e vai direto para o Discord,
+  // sem abrir o endereço do ngrok no navegador (que mostraria a página de aviso).
+  async function startLogin() {
+    if (!API_BASE) {
+      window.location.href = "/auth/discord";
+      return;
+    }
+    try {
+      const data = await api("/auth/discord?json=1");
+      if (data && data.url) {
+        window.location.href = data.url;
+        return;
+      }
+    } catch (err) {
+      /* usa o endereço direto como alternativa */
+    }
+    window.location.href = API_BASE + "/auth/discord";
   }
 
   function stopTimer() {
@@ -441,6 +481,7 @@
       } catch (err) {
         /* ignora */
       }
+      clearToken();
       state.user = null;
       state.accounts = [];
       state.orders = [];
@@ -545,6 +586,11 @@
       );
       const link = el("a", "conta-btn", "Entrar com Discord");
       link.href = API_BASE + "/auth/discord";
+      link.addEventListener("click", (ev) => {
+        if (!API_BASE) return;
+        ev.preventDefault();
+        startLogin();
+      });
       box.appendChild(link);
       body.appendChild(box);
       return;
@@ -575,6 +621,7 @@
         } catch (err) {
           /* ignora */
         }
+        clearToken();
         state.user = null;
         state.accounts = [];
         state.orders = [];
@@ -981,7 +1028,7 @@
       if (state.menuOpen) closeMenu();
       else openMenu();
     } else {
-      window.location.href = API_BASE + "/auth/discord";
+      startLogin();
     }
   });
 
