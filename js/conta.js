@@ -14,6 +14,11 @@
     ? "https://eb4b279899b22d.app.lhr.life"
     : "";
 
+  const MOBILE_QUERY = window.matchMedia("(max-width: 759px), (hover: none) and (pointer: coarse)");
+  const HOVER_QUERY = window.matchMedia("(hover: hover) and (pointer: fine)");
+  const isMobile = () => MOBILE_QUERY.matches;
+  const SELECTED_KEY = "ch_selected_account";
+
   const STATUS = {
     pending: "Aguardando pagamento",
     paid: "Pago — crédito em andamento",
@@ -40,6 +45,9 @@
     needsCpf: false,
     busy: false,
     timer: null,
+    menuOpen: false,
+    switchOpen: false,
+    fromMenu: false,
   };
 
   /* ---------- utilidades ---------- */
@@ -120,18 +128,57 @@
     if (state.user) {
       btn.classList.add("is-on");
       btn.setAttribute("aria-label", "Minha conta");
+      btn.setAttribute("aria-haspopup", "true");
       if (label) label.textContent = (state.user.name || state.user.username || "Conta").slice(0, 14);
     } else {
       btn.classList.remove("is-on");
       btn.setAttribute("aria-label", "Entrar");
+      btn.removeAttribute("aria-haspopup");
+      btn.setAttribute("aria-expanded", "false");
       if (label) label.textContent = "Entrar";
     }
+  }
+
+  function selectedAccount() {
+    if (!state.accounts.length) return null;
+    return state.accounts.find((a) => a.login === state.selected) || state.accounts[0];
+  }
+
+  function ensureSelected() {
+    if (!state.accounts.length) {
+      state.selected = null;
+      return;
+    }
+    if (state.selected && state.accounts.some((a) => a.login === state.selected)) return;
+    let saved = null;
+    try {
+      saved = localStorage.getItem(SELECTED_KEY);
+    } catch (err) {
+      saved = null;
+    }
+    if (saved && state.accounts.some((a) => a.login === saved)) {
+      state.selected = saved;
+    } else {
+      state.selected = state.accounts[0].login;
+    }
+  }
+
+  function selectAccount(login) {
+    state.selected = login;
+    try {
+      localStorage.setItem(SELECTED_KEY, login);
+    } catch (err) {
+      /* ignora */
+    }
+    state.switchOpen = false;
+    if (state.menuOpen) renderMenu();
   }
 
   async function refreshMe() {
     if (offline) {
       state.user = null;
       state.accounts = [];
+      setButton();
       return;
     }
     try {
@@ -142,7 +189,12 @@
       state.user = null;
       state.accounts = [];
     }
+    ensureSelected();
     setButton();
+    if (state.menuOpen) {
+      if (state.user) renderMenu();
+      else closeMenu();
+    }
   }
 
   async function loadHomeData() {
@@ -168,9 +220,256 @@
     state.pixEnabled = Boolean(data.pix_enabled);
   }
 
-  /* ---------- modal ---------- */
+  /* ---------- menu da conta (PC: hover | celular: gaveta lateral) ---------- */
+  const menu = el("div", "conta-menu");
+  menu.id = "contaMenu";
+  menu.setAttribute("aria-hidden", "true");
+
+  const backdrop = el("div", "conta-menu-backdrop");
+  backdrop.setAttribute("data-menu-close", "");
+
+  const panel = el("aside", "conta-menu-panel");
+  panel.setAttribute("role", "dialog");
+  panel.setAttribute("aria-label", "Minha conta");
+
+  const cmHead = el("div", "cm-head");
+  const cmAvatar = el("img", "cm-avatar");
+  cmAvatar.alt = "";
+  cmAvatar.hidden = true;
+  const cmId = el("div", "cm-id");
+  const cmName = el("strong", "cm-name");
+  const cmTag = el("span", "cm-tag");
+  const cmBadge = el("span", "perfil-badge");
+  cmId.append(cmName, cmTag, cmBadge);
+  const cmX = el("button", "cm-x", "×");
+  cmX.type = "button";
+  cmX.setAttribute("aria-label", "Fechar");
+  cmHead.append(cmAvatar, cmId, cmX);
+  const cmBody = el("div", "cm-body");
+  panel.append(cmHead, cmBody);
+  menu.append(backdrop, panel);
+  document.body.appendChild(menu);
+
+  let closeTimer = null;
+
+  function positionMenu() {
+    if (isMobile()) {
+      panel.style.top = "";
+      panel.style.right = "";
+      return;
+    }
+    const r = btn.getBoundingClientRect();
+    panel.style.top = Math.round(r.bottom + 10) + "px";
+    panel.style.right = Math.max(12, Math.round(window.innerWidth - r.right)) + "px";
+  }
+
+  function cancelClose() {
+    if (closeTimer) {
+      clearTimeout(closeTimer);
+      closeTimer = null;
+    }
+  }
+
+  function openMenu() {
+    if (!state.user || offline) return;
+    if (!modal.hidden) closeModal();
+    cancelClose();
+    state.menuOpen = true;
+    state.switchOpen = false;
+    renderMenu();
+    positionMenu();
+    menu.classList.add("is-open");
+    menu.setAttribute("aria-hidden", "false");
+    btn.setAttribute("aria-expanded", "true");
+  }
+
+  function closeMenu() {
+    cancelClose();
+    if (!state.menuOpen) return;
+    state.menuOpen = false;
+    state.switchOpen = false;
+    menu.classList.remove("is-open");
+    menu.setAttribute("aria-hidden", "true");
+    btn.setAttribute("aria-expanded", "false");
+  }
+
+  function scheduleClose() {
+    cancelClose();
+    closeTimer = setTimeout(() => {
+      closeTimer = null;
+      if (isMobile() || !state.menuOpen) return;
+      if (menu.matches(":hover") || btn.matches(":hover")) return;
+      closeMenu();
+    }, 200);
+  }
+
+  function statsNode(acc) {
+    const stats = el("div", "acc-stats");
+    [
+      ["CASH", num(acc.cash)],
+      ["VP", num(acc.vp)],
+      ["Moeda Épica", num(acc.moeda)],
+    ].forEach(([k, v]) => {
+      const st = el("div", "acc-stat");
+      st.appendChild(el("span", "", k));
+      st.appendChild(el("strong", "", v));
+      stats.appendChild(st);
+    });
+    return stats;
+  }
+
+  function renderMenu() {
+    if (!state.user) return;
+    const u = state.user;
+    if (u.avatar_url) {
+      cmAvatar.src = u.avatar_url;
+      cmAvatar.hidden = false;
+    } else {
+      cmAvatar.hidden = true;
+    }
+    cmName.textContent = u.name || u.username || "Conta";
+    cmTag.textContent = "@" + (u.username || "");
+    if (u.in_guild === true) {
+      cmBadge.className = "perfil-badge is-ok";
+      cmBadge.textContent = "Membro do Discord";
+      cmBadge.hidden = false;
+    } else if (u.in_guild === false) {
+      cmBadge.className = "perfil-badge";
+      cmBadge.textContent = "Fora do Discord do servidor";
+      cmBadge.hidden = false;
+    } else {
+      cmBadge.hidden = true;
+    }
+
+    clear(cmBody);
+
+    /* conta do jogo selecionada */
+    const sec = el("div", "cm-sec");
+    sec.appendChild(el("span", "cm-label", "Conta do jogo"));
+    const acc = selectedAccount();
+    if (!acc) {
+      sec.appendChild(el("p", "conta-hint", "Nenhuma conta vinculada ainda."));
+      const b = el("button", "cm-btn ghost", "Vincular conta");
+      b.type = "button";
+      b.addEventListener("click", () => {
+        state.fromMenu = false;
+        state.mode = "home";
+        state.error = null;
+        openModal("home");
+        loadHomeData();
+      });
+      sec.appendChild(b);
+    } else {
+      if (acc.login !== state.selected) state.selected = acc.login;
+      const card = el("div", "cm-acc");
+      const top = el("div", "acc-top");
+      top.appendChild(el("span", "acc-login", acc.login));
+      top.appendChild(
+        el("span", "acc-online" + (acc.online ? " is-on" : ""), acc.online ? "Online" : "Offline")
+      );
+      card.appendChild(top);
+      if (acc.exists === false) {
+        card.appendChild(el("p", "conta-hint", "Conta não encontrada no jogo."));
+      } else {
+        card.appendChild(statsNode(acc));
+      }
+      if (state.accounts.length > 1) {
+        const sw = el("button", "cm-switch", state.switchOpen ? "Fechar lista" : "Trocar conta");
+        sw.type = "button";
+        sw.addEventListener("click", () => {
+          state.switchOpen = !state.switchOpen;
+          renderMenu();
+        });
+        card.appendChild(sw);
+        if (state.switchOpen) {
+          const list = el("div", "cm-list");
+          state.accounts.forEach((a) => {
+            const isSel = a.login === acc.login;
+            const opt = el("button", "cm-opt" + (isSel ? " is-selected" : ""));
+            opt.type = "button";
+            opt.appendChild(el("span", "cm-opt-login", a.login));
+            opt.appendChild(el("span", "cm-opt-status", a.online ? "Online" : "Offline"));
+            if (isSel) opt.appendChild(el("span", "cm-opt-check", "✓"));
+            opt.addEventListener("click", () => selectAccount(a.login));
+            list.appendChild(opt);
+          });
+          card.appendChild(list);
+        }
+      }
+      sec.appendChild(card);
+    }
+    cmBody.appendChild(sec);
+
+    /* ações */
+    const actions = el("div", "cm-actions");
+    const recharge = el("button", "cm-btn", "Recarregar CASH");
+    recharge.type = "button";
+    recharge.disabled = !acc || acc.exists === false;
+    recharge.addEventListener("click", async () => {
+      const current = selectedAccount();
+      if (!current) return;
+      state.selected = current.login;
+      state.error = null;
+      state.fromMenu = true;
+      state.mode = "recharge";
+      try {
+        await loadPackages();
+      } catch (err) {
+        state.error = err.message;
+      }
+      openModal("recharge");
+    });
+    actions.appendChild(recharge);
+
+    const redeem = el("button", "cm-btn ghost", "Resgatar código");
+    redeem.type = "button";
+    redeem.addEventListener("click", () => {
+      state.error = null;
+      state.fromMenu = true;
+      state.mode = "resgatar";
+      openModal("resgatar");
+    });
+    actions.appendChild(redeem);
+
+    const out = el("button", "cm-btn ghost", "Sair");
+    out.type = "button";
+    out.addEventListener("click", async () => {
+      try {
+        await api("/api/logout", { method: "POST" });
+      } catch (err) {
+        /* ignora */
+      }
+      state.user = null;
+      state.accounts = [];
+      state.orders = [];
+      state.selected = null;
+      state.order = null;
+      closeMenu();
+      setButton();
+    });
+    actions.appendChild(out);
+    cmBody.appendChild(actions);
+
+    const foot = el("div", "cm-foot");
+    const manage = el("button", "cm-link", "Gerenciar contas");
+    manage.type = "button";
+    manage.addEventListener("click", async () => {
+      state.error = null;
+      state.notice = null;
+      state.fromMenu = false;
+      state.mode = "home";
+      openModal("home");
+      await loadHomeData();
+      if (!modal.hidden && state.mode === "home") render();
+    });
+    foot.appendChild(manage);
+    cmBody.appendChild(foot);
+  }
+
+  /* ---------- modal (recarga, PIX, gerenciar contas, resgatar) ---------- */
   function openModal(mode) {
     if (mode) state.mode = mode;
+    closeMenu();
     modal.hidden = false;
     document.body.classList.add("conta-open");
     render();
@@ -180,6 +479,25 @@
     stopTimer();
     modal.hidden = true;
     document.body.classList.remove("conta-open");
+    state.fromMenu = false;
+  }
+
+  function backToMenuOrHome() {
+    stopTimer();
+    state.error = null;
+    state.order = null;
+    const fromMenu = state.fromMenu;
+    state.fromMenu = false;
+    state.mode = "home";
+    if (fromMenu) {
+      closeModal();
+      openMenu();
+    } else {
+      render();
+      loadHomeData().then(() => {
+        if (!modal.hidden && state.mode === "home") render();
+      });
+    }
   }
 
   /* ---------- render ---------- */
@@ -187,6 +505,7 @@
     clear(body);
     if (state.mode === "recharge") renderRecharge();
     else if (state.mode === "pix") renderPix();
+    else if (state.mode === "resgatar") renderResgatar();
     else renderHome();
   }
 
@@ -197,6 +516,19 @@
 
   function renderOffline() {
     body.appendChild(msgBox("Abra o site pelo endereço do servidor para entrar com o Discord e recarregar CASH.", ""));
+  }
+
+  function renderResgatar() {
+    const head = el("div", "conta-sec");
+    head.appendChild(btnAction("← Voltar", "ghost", backToMenuOrHome));
+    head.appendChild(el("h3", "conta-h3", "Resgatar código"));
+    body.appendChild(head);
+    body.appendChild(
+      msgBox(
+        "O resgate de códigos ainda está em construção. Em breve você vai poder resgatar códigos promocionais aqui.",
+        ""
+      )
+    );
   }
 
   function renderHome() {
@@ -278,18 +610,7 @@
       if (acc.exists === false) {
         card.appendChild(el("p", "conta-hint", "Conta não encontrada no jogo."));
       } else {
-        const stats = el("div", "acc-stats");
-        [
-          ["CASH", num(acc.cash)],
-          ["VP", num(acc.vp)],
-          ["Moeda Épica", num(acc.moeda)],
-        ].forEach(([k, v]) => {
-          const st = el("div", "acc-stat");
-          st.appendChild(el("span", "", k));
-          st.appendChild(el("strong", "", v));
-          stats.appendChild(st);
-        });
-        card.appendChild(stats);
+        card.appendChild(statsNode(acc));
       }
 
       const actions = el("div", "acc-actions");
@@ -298,6 +619,7 @@
           btnAction("Recarregar CASH", "", async () => {
             state.selected = acc.login;
             state.error = null;
+            state.fromMenu = false;
             state.mode = "recharge";
             try {
               await loadPackages();
@@ -396,12 +718,7 @@
     state.timer && stopTimer();
     const acc = state.accounts.find((a) => a.login === state.selected);
     const head = el("div", "conta-sec");
-    const back = btnAction("← Voltar", "ghost", () => {
-      state.mode = "home";
-      state.error = null;
-      render();
-    });
-    head.appendChild(back);
+    head.appendChild(btnAction("← Voltar", "ghost", backToMenuOrHome));
     head.appendChild(el("h3", "conta-h3", "Recarregar CASH"));
     head.appendChild(el("p", "conta-hint", "Conta: " + (acc ? acc.login : state.selected)));
     body.appendChild(head);
@@ -535,18 +852,7 @@
       return;
     }
     const head = el("div", "conta-sec");
-    head.appendChild(
-      btnAction("← Voltar", "ghost", () => {
-        stopTimer();
-        state.mode = "home";
-        state.order = null;
-        state.error = null;
-        render();
-        loadHomeData().then(() => {
-          if (!modal.hidden && state.mode === "home") render();
-        });
-      })
-    );
+    head.appendChild(btnAction("← Voltar", "ghost", backToMenuOrHome));
     head.appendChild(el("h3", "conta-h3", "Recarga " + o.code));
     head.appendChild(
       el("p", "conta-hint", "+" + num(o.cash_amount) + " CASH · " + brl(o.price_cents) + " · Conta " + o.game_login)
@@ -617,14 +923,7 @@
           checkOrder(true);
         })
       );
-      foot.appendChild(
-        btnAction("Voltar", "ghost", () => {
-          stopTimer();
-          state.mode = "home";
-          state.order = null;
-          render();
-        })
-      );
+      foot.appendChild(btnAction("Voltar", "ghost", backToMenuOrHome));
       body.appendChild(foot);
     } else {
       body.appendChild(msgBox("Status da recarga " + o.code + ": " + statusText + ".", ""));
@@ -670,20 +969,110 @@
   }
 
   /* ---------- eventos ---------- */
+  btn.setAttribute("aria-expanded", "false");
   btn.addEventListener("click", async () => {
     if (offline) {
       openModal("home");
       return;
     }
     if (state.user) {
-      state.mode = "home";
-      state.error = null;
-      openModal();
-      await loadHomeData();
-      if (!modal.hidden && state.mode === "home") render();
+      if (state.menuOpen) closeMenu();
+      else openMenu();
     } else {
       window.location.href = API_BASE + "/auth/discord";
     }
+  });
+
+  /* PC: passar o mouse abre a janelinha flutuante */
+  btn.addEventListener("mouseenter", () => {
+    if (!state.user || isMobile() || !HOVER_QUERY.matches) return;
+    cancelClose();
+    if (!state.menuOpen) openMenu();
+  });
+  btn.addEventListener("mouseleave", () => {
+    if (state.user && !isMobile()) scheduleClose();
+  });
+  panel.addEventListener("mouseenter", cancelClose);
+  panel.addEventListener("mouseleave", () => {
+    if (!isMobile()) scheduleClose();
+  });
+
+  cmX.addEventListener("click", closeMenu);
+  backdrop.addEventListener("click", closeMenu);
+  menu.addEventListener("click", (ev) => {
+    if (ev.target && ev.target.hasAttribute && ev.target.hasAttribute("data-menu-close")) closeMenu();
+  });
+  document.addEventListener("pointerdown", (ev) => {
+    if (!state.menuOpen) return;
+    if (menu.contains(ev.target) || btn.contains(ev.target)) return;
+    closeMenu();
+  });
+  window.addEventListener("resize", () => {
+    if (state.menuOpen) positionMenu();
+  });
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (state.menuOpen && !isMobile()) positionMenu();
+    },
+    { passive: true }
+  );
+
+  /* Celular: arrastar da borda direita para a esquerda puxa a gaveta */
+  let edgeDrag = null;
+  document.addEventListener(
+    "pointerdown",
+    (ev) => {
+      if (!state.user || !isMobile() || state.menuOpen) return;
+      if (ev.clientX >= window.innerWidth - 28) {
+        edgeDrag = { id: ev.pointerId, x: ev.clientX, y: ev.clientY };
+      }
+    },
+    { passive: true }
+  );
+  document.addEventListener(
+    "pointermove",
+    (ev) => {
+      if (!edgeDrag || ev.pointerId !== edgeDrag.id) return;
+      const dx = ev.clientX - edgeDrag.x;
+      const dy = Math.abs(ev.clientY - edgeDrag.y);
+      if (dx < -45 && dy < 90) {
+        edgeDrag = null;
+        openMenu();
+      } else if (dx > 24 || dy > 130) {
+        edgeDrag = null;
+      }
+    },
+    { passive: true }
+  );
+  document.addEventListener("pointerup", () => {
+    edgeDrag = null;
+  });
+  document.addEventListener("pointercancel", () => {
+    edgeDrag = null;
+  });
+
+  /* Celular: arrastar a gaveta para a direita fecha */
+  let panelDrag = null;
+  panel.addEventListener("pointerdown", (ev) => {
+    if (!isMobile() || !state.menuOpen) return;
+    if (ev.target && ev.target.closest && ev.target.closest("button, a, input, textarea, select")) return;
+    panelDrag = { id: ev.pointerId, x: ev.clientX, y: ev.clientY };
+  });
+  panel.addEventListener("pointermove", (ev) => {
+    if (!panelDrag || ev.pointerId !== panelDrag.id) return;
+    const dx = ev.clientX - panelDrag.x;
+    const dy = Math.abs(ev.clientY - panelDrag.y);
+    if (dx > 60 && dy < 90) {
+      panelDrag = null;
+      closeMenu();
+    }
+  });
+  panel.addEventListener("pointerup", () => {
+    panelDrag = null;
+  });
+  panel.addEventListener("pointercancel", () => {
+    panelDrag = null;
   });
 
   if (closeBtn) closeBtn.addEventListener("click", closeModal);
@@ -691,7 +1080,9 @@
     if (ev.target && ev.target.hasAttribute && ev.target.hasAttribute("data-conta-close")) closeModal();
   });
   document.addEventListener("keydown", (ev) => {
-    if (ev.key === "Escape" && !modal.hidden) closeModal();
+    if (ev.key !== "Escape") return;
+    if (state.menuOpen) closeMenu();
+    if (!modal.hidden) closeModal();
   });
 
   /* ---------- início ---------- */
@@ -705,9 +1096,8 @@
         state.error = "Não foi possível entrar com o Discord. Tente novamente.";
         openModal("home");
       } else if (state.user) {
-        openModal("home");
+        openMenu();
         await loadHomeData();
-        if (!modal.hidden && state.mode === "home") render();
       }
     }
   })();
