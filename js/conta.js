@@ -11,7 +11,7 @@
   const offline = location.protocol === "file:";
   // No GitHub Pages a API fica no servidor do jogo (túnel público).
   const API_BASE = location.hostname.endsWith("github.io")
-    ? "https://21a7c33ffaf44b.app.lhr.life"
+    ? "https://eb4b279899b22d.app.lhr.life"
     : "";
 
   const STATUS = {
